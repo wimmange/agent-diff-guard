@@ -1,0 +1,7 @@
+{
+  "maxChangedFiles": 40,
+  "maxChangedLines": 1200,
+  "protectedPaths": ["package-lock.json", ".env", ".env.*"],
+  "requireTestsForSrcChanges": true,
+  "denyTestDeletion": true
+}

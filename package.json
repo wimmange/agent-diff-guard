@@ -1,0 +1,38 @@
+{
+  "name": "agent-diff-guard",
+  "version": "0.1.0",
+  "description": "Lightweight Git worktree & diff guardrails for AI coding agents.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "guard": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "guard.config.example.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "guard": "node dist/index.js"
+  },
+  "keywords": [
+    "ai-agents",
+    "git",
+    "worktree",
+    "diff",
+    "guardrails",
+    "code-review",
+    "cli"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

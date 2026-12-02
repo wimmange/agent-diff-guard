@@ -1,0 +1,5 @@
+{
+  "maxChangedFiles": 15,
+  "protectedPaths": [".env", ".github/workflows/", "pnpm-lock.yaml", "package-lock.json"],
+  "requireTestsForSrcChanges": true
+}
