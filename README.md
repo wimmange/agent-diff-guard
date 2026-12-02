@@ -140,10 +140,18 @@ then guards the pull request diff with `guard.config.json`:
 - run: npm run build
 
 - name: Guard
-  run: node dist/index.js check --base "origin/${{ github.base_ref }}" --summary --annotations
+  run: node dist/index.js check --base "origin/${{ github.base_ref }}" --summary --annotations --sarif guard.sarif
+
+- name: Upload SARIF
+  if: always() && hashFiles('guard.sarif') != ''
+  uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: guard.sarif
+    category: agent-diff-guard
 ```
 
 `fetch-depth: 0` matters: the guard needs the base branch history to compute the diff.
+Uploading SARIF needs `permissions: security-events: write` on the workflow (or the job).
 
 With `--summary`, the guard appends a Markdown section to the run's job summary, so the
 pull request's checks page shows what tripped - rule, location and detail - even when the
@@ -173,16 +181,41 @@ with no path (`tests-missing`, `max-changed-files`) become check-level annotatio
 GitHub accepts at most 10 workflow-command annotations per step, so the guard annotates
 the first 10 and reports the remainder on stderr and in the job summary.
 
+With `--sarif guard.sarif` the guard also writes a SARIF 2.1.0 log. Upload it with
+`github/codeql-action/upload-sarif` and each violation becomes a code scanning alert,
+listed in the Security tab and flagged on the pull request:
+
+```json
+{
+  "ruleId": "deny-pattern",
+  "level": "error",
+  "message": { "text": "AWS access key id added at src/app.ts:4." },
+  "locations": [
+    {
+      "physicalLocation": {
+        "artifactLocation": { "uri": "src/app.ts", "uriBaseId": "%SRCROOT%" },
+        "region": { "startLine": 4, "endLine": 4 }
+      }
+    }
+  ]
+}
+```
+
+Code scanning discards results that have no location, so rules without a path
+(`tests-missing`, the two size limits) are anchored to the first changed file instead of
+being dropped. Every alert carries a stable fingerprint, so a violation keeps its
+alert identity as the branch moves rather than looking new on every push.
+
 ## Status
 
 **Works today (v0.1.0)** — the `check` command with the six rules above, JSON output,
 GitHub Actions job summaries (`--summary` / `--summary-file`), inline check annotations
-(`--annotations`), untracked-file handling, `worktree add/list/remove`, and the CI
-self-check. Covered by tests that build real temporary Git repositories.
+(`--annotations`), SARIF output (`--sarif`) for GitHub code scanning, untracked-file
+handling, `worktree add/list/remove`, and the CI self-check. Covered by tests that build
+real temporary Git repositories.
 
 **Not built yet** — deliberately left out of v0.1.0:
 
-- SARIF output for GitHub code scanning
 - Per-worktree allowed-path manifests that reject stray writes at commit time
 - Baseline suppression so existing debt does not block adoption
 - A `guard init` wizard and an npm release (`npx agent-diff-guard`)
