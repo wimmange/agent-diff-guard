@@ -1,13 +1,29 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mktempSync, rmSync, writeFileSync } from 'node:fs';
+kimport { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { runCheck } from '../src/check.js';
+import { runCheck, type CheckResult } from '../src/check.js';
 import { DEFAULT_CONFIG, loadConfig, type GuardConfig } from '../src/config.js';
 import { matchPath } from '../src/paths.js';
+import { MAX_SUMMARY_ROWS, formatSummary } from '../src/summary.js';
+
+function fakeResult(overrides: Partial<CheckResult> = {}): CheckResult {
+  return {
+    ok: true,
+    base: 'main',
+    mergeBase: 'abcdef1234567890',
+    includeUntracked: true,
+    files: [{ path: 'src/app.ts', status: 'M', added: 2, deleted: 1 }],
+    addedLines: 2,
+    deletedLines: 1,
+    scannedLines: 3,
+    violations: [],
+    ...overrides,
+  };
+}
 
 function config(overrides: Partial<GuardConfig> = {}): GuardConfig {
   return { ...DEFAULT_CONFIG, ...overrides };
@@ -149,6 +165,49 @@ test('denied patterns in added lines are reported', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a passing summary states that nothing tripped', () => {
+  const markdown = formatSummary(fakeResult());
+
+  assert.match(markdown, /^## agent-diff-guard/m);
+  assert.match(markdown, /\*\*Passed\*\*/);
+  assert.match(markdown, /No violations\./);
+  assert.doesNotMatch(markdown, /\| Rule \|/);
+});
+
+test('a failing summary lists each violation with its location', () => {
+  const markdown = formatSummary(
+    fakeResult({
+      ok: false,
+      violations: [
+        { rule: 'protected-path', file: '.env', message: 'Protected path modified: .env (matched ".env").' },
+        { rule: 'deny-pattern', file: 'src/app.ts', line: 4, message: 'AWS access key id added | leaked' },
+        { rule: 'tests-missing', message: 'Source changed without any test change: src/app.ts.' },
+      ],
+    }),
+  );
+
+  assert.match(markdown, /\*\*3 violations\*\*/);
+  assert.match(markdown, /\| Rule \| Location \| Detail \|/);
+  assert.match(markdown, /\| `protected-path` \| `\.env` \|/);
+  assert.match(markdown, /\| `deny-pattern` \| `src\/app\.ts:4` \|/);
+  assert.match(markdown, /`tests-missing` \| — \|/);
+  assert.match(markdown, /added \\\| leaked/);
+});
+
+test('summaries cap the table and count the remainder', () => {
+  const violations = Array.from({ length: MAX_SUMMARY_ROWS + 5 }, (_, index) => ({
+    rule: 'protected-path' as const,
+    file: `secret-${index}.txt`,
+    message: 'Protected path modified.',
+  }));
+
+  const markdown = formatSummary(fakeResult({ ok: false, violations }));
+  const rows = markdown.split('\n').filter((line) => line.startsWith('| `'));
+
+  assert.equal(rows.length, MAX_SUMMARY_ROWS);
+  assert.match(markdown, /\.\.\.and 5 more violations/);
 });
 
 test('the changed-file limit is enforced', () => {

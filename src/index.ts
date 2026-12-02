@@ -2,6 +2,7 @@
 import { loadConfig } from './config.js';
 import { runCheck } from './check.js';
 import { formatReport } from './report.js';
+import { appendSummary, formatSummary } from './summary.js';
 import { addWorktree, listWorktrees, removeWorktree } from './worktree.js';
 import { VERSION } from './version.js';
 
@@ -17,6 +18,8 @@ Check options:
   --base <ref>              Git ref to compare against (default: origin/main, main, ...)
   --config <path>           Policy file (default: ./guard.config.json)
   --json                    Print a machine-readable JSON result
+  --summary                 Append a Markdown job summary to $GITHUB_STEP_SUMMARY
+  --summary-file <path>     Append the same Markdown summary to a file
   --no-untracked            Ignore untracked files
   --max-changed-files <n>   Override the changed-file limit (0 disables)
   --max-changed-lines <n>   Override the changed-line limit (0 disables)
@@ -106,6 +109,18 @@ function runCheckCommand(flags: ParsedArgs['flags']): number {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatReport(result, VERSION));
+  }
+
+  const summaryFile = stringFlag(flags, 'summary-file');
+  const summaryPath = summaryFile ?? (flags.summary === true ? process.env.GITHUB_STEP_SUMMARY : undefined);
+
+  if (flags.summary === true && (summaryPath === undefined || summaryPath === '')) {
+    throw new Error('--summary needs GITHUB_STEP_SUMMARY to be set. Run inside GitHub Actions, or use --summary-file <path>.');
+  }
+
+  if (summaryPath !== undefined && summaryPath !== '') {
+    appendSummary(formatSummary(result), summaryPath);
+    console.error(`Summary appended to ${summaryPath}`);
   }
 
   return result.ok ? 0 : 1;
