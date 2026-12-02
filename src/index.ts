@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
 import { formatAnnotationNotice, formatAnnotations } from './annotations.js';
 import { loadConfig } from './config.js';
 import { runCheck } from './check.js';
 import { formatReport } from './report.js';
+import { buildSarif } from './sarif.js';
 import { appendSummary, formatSummary } from './summary.js';
 import { addWorktree, listWorktrees, removeWorktree } from './worktree.js';
 import { VERSION } from './version.js';
@@ -22,6 +24,7 @@ Check options:
   --summary                 Append a Markdown job summary to $GITHUB_STEP_SUMMARY
   --summary-file <path>     Append the same Markdown summary to a file
   --annotations             Emit GitHub check annotations for each violation
+  --sarif <path>            Write a SARIF 2.1.0 report for GitHub code scanning
   --no-untracked            Ignore untracked files
   --max-changed-files <n>   Override the changed-file limit (0 disables)
   --max-changed-lines <n>   Override the changed-line limit (0 disables)
@@ -129,6 +132,12 @@ function runCheckCommand(flags: ParsedArgs['flags']): number {
     for (const annotation of formatAnnotations(result)) console.log(annotation);
     const notice = formatAnnotationNotice(result);
     if (notice !== undefined) console.error(notice);
+  }
+
+  const sarifPath = stringFlag(flags, 'sarif');
+  if (sarifPath !== undefined) {
+    writeFileSync(sarifPath, `${JSON.stringify(buildSarif(result, VERSION), null, 2)}\n`);
+    console.error(`SARIF written to ${sarifPath}`);
   }
 
   return result.ok ? 0 : 1;

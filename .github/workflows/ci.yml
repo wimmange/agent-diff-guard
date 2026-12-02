@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   test:
@@ -36,5 +37,17 @@ jobs:
         run: npm test
 
       - name: Guard self-check
-        if: github.event_name == 'pull_request'
-        run: node dist/index.js check --base "origin/${{ github.base_ref }}" --config guard.config.json --summary --annotations
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          node dist/index.js check --base "$base" --config guard.config.json --summary --annotations --sarif guard.sarif
+
+      - name: Upload SARIF
+        if: always() && hashFiles('guard.sarif') != '' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: guard.sarif
+          category: agent-diff-guard
