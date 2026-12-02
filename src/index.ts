@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { formatAnnotationNotice, formatAnnotations } from './annotations.js';
 import { loadConfig } from './config.js';
 import { runCheck } from './check.js';
 import { formatReport } from './report.js';
@@ -20,6 +21,7 @@ Check options:
   --json                    Print a machine-readable JSON result
   --summary                 Append a Markdown job summary to $GITHUB_STEP_SUMMARY
   --summary-file <path>     Append the same Markdown summary to a file
+  --annotations             Emit GitHub check annotations for each violation
   --no-untracked            Ignore untracked files
   --max-changed-files <n>   Override the changed-file limit (0 disables)
   --max-changed-lines <n>   Override the changed-line limit (0 disables)
@@ -121,6 +123,12 @@ function runCheckCommand(flags: ParsedArgs['flags']): number {
   if (summaryPath !== undefined && summaryPath !== '') {
     appendSummary(formatSummary(result), summaryPath);
     console.error(`Summary appended to ${summaryPath}`);
+  }
+
+  if (flags.annotations === true) {
+    for (const annotation of formatAnnotations(result)) console.log(annotation);
+    const notice = formatAnnotationNotice(result);
+    if (notice !== undefined) console.error(notice);
   }
 
   return result.ok ? 0 : 1;
