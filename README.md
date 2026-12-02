@@ -127,11 +127,11 @@ The repository's own CI (`.github/workflows/ci.yml`) typechecks, runs the test s
 then guards the pull request diff with `guard.config.json`:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v5
   with:
     fetch-depth: 0
 
-- uses: actions/setup-node@v4
+- uses: actions/setup-node@v5
   with:
     node-version: 20
     cache: npm
@@ -140,20 +140,34 @@ then guards the pull request diff with `guard.config.json`:
 - run: npm run build
 
 - name: Guard
-  run: node dist/index.js check --base "origin/${{ github.base_ref }}"
+  run: node dist/index.js check --base "origin/${{ github.base_ref }}" --summary
 ```
 
 `fetch-depth: 0` matters: the guard needs the base branch history to compute the diff.
 
+With `--summary`, the guard appends a Markdown section to the run's job summary, so the
+pull request's checks page shows what tripped - rule, location and detail - even when the
+step fails the job:
+
+| Rule | Location | Detail |
+| --- | --- | --- |
+| `protected-path` | `.env` | Protected path modified: .env (matched ".env"). |
+| `test-deletion` | `test/app.test.ts` | Test file deleted: test/app.test.ts. |
+| `tests-missing` | — | Source changed without any test change: src/app.ts. |
+
+It writes to `$GITHUB_STEP_SUMMARY` (set automatically inside Actions). Outside CI, use
+`--summary-file guard-summary.md` to write the same Markdown anywhere.
+
 ## Status
 
 **Works today (v0.1.0)** — the `check` command with the six rules above, JSON output,
-untracked-file handling, `worktree add/list/remove`, and the CI self-check. Covered by
-8 tests that build real temporary Git repositories.
+GitHub Actions job summaries (`--summary` / `--summary-file`), untracked-file handling,
+`worktree add/list/remove`, and the CI self-check. Covered by tests that build real
+temporary Git repositories.
 
 **Not built yet** — deliberately left out of v0.1.0:
 
-- PR annotations and SARIF output
+- Inline PR annotations (file/line comments) and SARIF output
 - Per-worktree allowed-path manifests that reject stray writes at commit time
 - Baseline suppression so existing debt does not block adoption
 - A `guard init` wizard and an npm release (`npx agent-diff-guard`)
