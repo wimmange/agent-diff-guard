@@ -36,7 +36,7 @@ function globToRegExpSource(glob: string): string {
  *   "src/"        directory prefix
  *   "src/index.ts" exact path (or directory prefix)
  *   ".env"        basename anywhere in the tree
- *   "**\\/*.pem"    glob, with "*", "**" and "?"
+ *   "**\/*.pem"    glob, with "*", "**" and "?"
  */
 export function matchPath(filePath: string, pattern: string): boolean {
   const target = normalize(filePath);
