@@ -140,7 +140,7 @@ then guards the pull request diff with `guard.config.json`:
 - run: npm run build
 
 - name: Guard
-  run: node dist/index.js check --base "origin/${{ github.base_ref }}" --summary
+  run: node dist/index.js check --base "origin/${{ github.base_ref }}" --summary --annotations
 ```
 
 `fetch-depth: 0` matters: the guard needs the base branch history to compute the diff.
@@ -158,16 +158,31 @@ step fails the job:
 It writes to `$GITHUB_STEP_SUMMARY` (set automatically inside Actions). Outside CI, use
 `--summary-file guard-summary.md` to write the same Markdown anywhere.
 
+With `--annotations`, each violation is also emitted as a GitHub check annotation, so it
+appears on the pull request's **Files changed** tab for every viewer - no sign-in, no
+summary panel:
+
+```text
+::error file=.env,line=1,endLine=1,title=protected-path::Protected path modified: .env (matched ".env").
+::error file=src/app.ts,line=4,endLine=4,title=deny-pattern::AWS access key id added at src/app.ts:4.
+```
+
+The `file`, `line` and `endLine` properties put a comment on the offending line. File-level
+rules such as `protected-path` point at line 1, deleted files stay file-level, and rules
+with no path (`tests-missing`, `max-changed-files`) become check-level annotations.
+GitHub accepts at most 10 workflow-command annotations per step, so the guard annotates
+the first 10 and reports the remainder on stderr and in the job summary.
+
 ## Status
 
 **Works today (v0.1.0)** — the `check` command with the six rules above, JSON output,
-GitHub Actions job summaries (`--summary` / `--summary-file`), untracked-file handling,
-`worktree add/list/remove`, and the CI self-check. Covered by tests that build real
-temporary Git repositories.
+GitHub Actions job summaries (`--summary` / `--summary-file`), inline check annotations
+(`--annotations`), untracked-file handling, `worktree add/list/remove`, and the CI
+self-check. Covered by tests that build real temporary Git repositories.
 
 **Not built yet** — deliberately left out of v0.1.0:
 
-- Inline PR annotations (file/line comments) and SARIF output
+- SARIF output for GitHub code scanning
 - Per-worktree allowed-path manifests that reject stray writes at commit time
 - Baseline suppression so existing debt does not block adoption
 - A `guard init` wizard and an npm release (`npx agent-diff-guard`)
