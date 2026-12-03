@@ -86,7 +86,7 @@ test('a source change with a test change passes', () => {
     const result = runCheck({
       cwd: dir,
       base: 'main',
-      config: config( { requireTestsForSrcChanges: true }),
+      config: config({ requireTestsForSrcChanges: true }),
     });
 
     assert.equal(result.ok, true);
@@ -106,7 +106,7 @@ test('source changes without tests are reported', () => {
     const result = runCheck({
       cwd: dir,
       base: 'main',
-      config: config( { requireTestsForSrcChanges: true }),
+      config: config({ requireTestsForSrcChanges: true }),
     });
 
     assert.equal(result.ok, false);
@@ -188,7 +188,7 @@ test('a failing summary lists each violation with its location', () => {
     }),
   );
 
-  assert.match(markdown, /\*\*3 violations\*\*\/);
+  assert.match(markdown, /\*\*3 violations\*\*/);
   assert.match(markdown, /\| Rule \| Location \| Detail \|/);
   assert.match(markdown, /\| `protected-path` \| `\.env` \|/);
   assert.match(markdown, /\| `deny-pattern` \| `src\/app\.ts:4` \|/);
@@ -214,7 +214,7 @@ test('the changed-file limit is enforced', () => {
   const { dir, git } = createRepo();
   try {
     writeFileSync(join(dir, 'src', 'app.ts'), 'export const value = 4;\n');
-    writeFileSync(join(dir, 'test', 'app.test.ts'), 'test("value", () => { expect(4).toBe(4); });\n');
+    writeFileSync(join(dir, 'test/app.test.ts'), 'test("value", () => { expect(4).toBe(4); });\n');
     commit(git, 'feat: value 4');
 
     const result = runCheck({ cwd: dir, base: 'main', config: config({ maxChangedFiles: 1 }) });
