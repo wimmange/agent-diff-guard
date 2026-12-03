@@ -3,6 +3,7 @@
   "version": "0.1.1",
   "description": "Lightweight Git worktree & diff guardrails for AI coding agents.",
   "license": "MIT",
+  "author": "Wim Mangé",
   "type": "module",
   "bin": {
     "guard": "dist/index.js"
