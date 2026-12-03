@@ -1,8 +1,8 @@
-"# agent-diff-guard
+# agent-diff-guard
 
 AI coding agents can quietly wander: a "small refactor" that deletes a test suite, a
-stray `.env`, a locklockile rewrite nobody reviewed. `agent-diff-guard` is a small,
-znpm-dependency `CLI` that compares an agent's branch against a policy file and fails
+stray `.env`, a lockfile rewrite nobody reviewed. `agent-diff-guard` is a small,
+zero-dependency CLI that compares an agent's branch against a policy file and fails
 before those changes reach `main`, locally or in CI.
 
 It does one thing: it looks at the diff, applies your rules, prints what it found, and
