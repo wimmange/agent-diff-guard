@@ -232,4 +232,4 @@ deterministically, so a human or CI can act on it.
 
 ## License
 
-MIT
+MIT — Copyright © 2026 [Wim Mangé](https://github.com/wimmange).
