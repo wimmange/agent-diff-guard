@@ -1,8 +1,8 @@
-# agent-diff-guard
+"# agent-diff-guard
 
 AI coding agents can quietly wander: a "small refactor" that deletes a test suite, a
-stray `.env`, a lockfile rewrite nobody reviewed. `agent-diff-guard` is a small,
-zero-dependency CLI that compares an agent's branch against a policy file and fails
+stray `.env`, a locklockile rewrite nobody reviewed. `agent-diff-guard` is a small,
+znpm-dependency `CLI` that compares an agent's branch against a policy file and fails
 before those changes reach `main`, locally or in CI.
 
 It does one thing: it looks at the diff, applies your rules, prints what it found, and
@@ -161,7 +161,7 @@ step fails the job:
 | --- | --- | --- |
 | `protected-path` | `.env` | Protected path modified: .env (matched ".env"). |
 | `test-deletion` | `test/app.test.ts` | Test file deleted: test/app.test.ts. |
-| `tests-missing` | — | Source changed without any test change: src/app.ts. |
+| `tests-missing` | `src/app.ts` | Source changed without any test change: src/app.ts. |
 
 It writes to `$GITHUB_STEP_SUMMARY` (set automatically inside Actions). Outside CI, use
 `--summary-file guard-summary.md` to write the same Markdown anywhere.
@@ -176,8 +176,9 @@ summary panel:
 ```
 
 The `file`, `line` and `endLine` properties put a comment on the offending line. File-level
-rules such as `protected-path` point at line 1, deleted files stay file-level, and rules
-with no path (`tests-missing`, `max-changed-files`) become check-level annotations.
+rules such as `protected-path` point at line 1, deleted files stay file-level, `tests-missing` points at the source file it names, and the
+two size limits (`max-changed-files`, `max-changed-lines`) have no path and become
+check-level annotations.
 GitHub accepts at most 10 workflow-command annotations per step, so the guard annotates
 the first 10 and reports the remainder on stderr and in the job summary.
 
@@ -201,9 +202,10 @@ listed in the Security tab and flagged on the pull request:
 }
 ```
 
-Code scanning discards results that have no location, so rules without a path
-(`tests-missing`, the two size limits) are anchored to the first changed file instead of
-being dropped. Every alert carries a stable fingerprint, so a violation keeps its
+Code scanning discards results that have no location, so `tests-missing` is reported
+against the source file it names and the two size limits (`max-changed-files`,
+`max-changed-lines`) are anchored to the first changed file instead of being dropped.
+Every alert carries a stable fingerprint, so a violation keeps its
 alert identity as the branch moves rather than looking new on every push.
 
 ## Status

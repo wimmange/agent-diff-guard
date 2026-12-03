@@ -85,9 +85,32 @@ test('file-level violations point at line 1, except deleted files', () => {
   assert.equal(deleted?.locations[0]?.physicalLocation.region, undefined);
 });
 
+test('tests-missing points at the source file it names, not the first changed file', () => {
+  const log = buildSarif(
+    resultWith(
+      [
+        {
+          rule: 'tests-missing',
+          file: 'src/app.ts',
+          message: 'Source changed without any test change: src/app.ts.',
+        },
+      ],
+      [
+        { path: 'README.md', status: 'M', added: 1, deleted: 0 },
+        { path: 'src/app.ts', status: 'M', added: 2, deleted: 1 },
+      ],
+    ),
+    '0.1.0',
+  );
+
+  const [result] = log.runs[0]?.results ?? [];
+  assert.equal(result?.locations[0]?.physicalLocation.artifactLocation.uri, 'src/app.ts');
+  assert.deepEqual(result?.locations[0]?.physicalLocation.region, { startLine: 1, endLine: 1 });
+});
+
 test('violations without a path are anchored so code scanning keeps them', () => {
   const log = buildSarif(
-    resultWith([{ rule: 'tests-missing', message: 'Source changed without any test change: src/app.ts.' }], [
+    resultWith([{ rule: 'max-changed-files', message: '41 changed files exceeds the limit of 40.' }], [
       { path: 'deleted.ts', status: 'D', added: 0, deleted: 4 },
       { path: 'src/app.ts', status: 'M', added: 2, deleted: 1 },
     ]),

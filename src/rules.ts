@@ -65,8 +65,11 @@ export function checkRules(input: RuleInput): Violation[] {
     const tests = files.filter((file) => file.status !== 'D' && isTestPath(file.path, config));
     if (sources.length > 0 && tests.length === 0) {
       const list = sources.map((file) => file.path).join(', ');
+      const [first] = sources;
       violations.push({
         rule: 'tests-missing',
+        // Point at the first changed source file the message names.
+        ...(first ? { file: first.path } : {}),
         message: `Source changed without any test change: ${list}.`,
       });
     }

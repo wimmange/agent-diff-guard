@@ -68,8 +68,8 @@ function fingerprint(rule: RuleId, file: string, line: number | undefined): stri
 
 /**
  * Code scanning rejects results without a location, so a violation that carries no
- * path (`tests-missing`, the size limits) is anchored to the first changed file that
- * still exists after the change.
+ * path (the two size limits) is anchored to the first changed file that still exists
+ * after the change. `tests-missing` names its source files, so it carries its own.
  */
 function anchorFile(violation: Violation, result: CheckResult): string | undefined {
   if (violation.file !== undefined) return violation.file;

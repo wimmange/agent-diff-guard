@@ -48,10 +48,24 @@ test('a file-level violation points at the first line unless the file was delete
 
 test('a violation without a file stays check-level', () => {
   const [annotation] = formatAnnotations(
-    resultWith([{ rule: 'tests-missing', message: 'Source changed without any test change: src/app.ts.' }]),
+    resultWith([{ rule: 'max-changed-files', message: '41 changed files exceeds the limit of 40.' }]),
   );
 
-  assert.equal(annotation, '::error title=tests-missing::Source changed without any test change: src/app.ts.');
+  assert.equal(annotation, '::error title=max-changed-files::41 changed files exceeds the limit of 40.');
+});
+
+test('tests-missing annotates the source file it names', () => {
+  const [annotation] = formatAnnotations(
+    resultWith(
+      [{ rule: 'tests-missing', file: 'src/app.ts', message: 'Source changed without any test change: src/app.ts.' }],
+      [{ path: 'src/app.ts', status: 'M', added: 2, deleted: 1 }],
+    ),
+  );
+
+  assert.equal(
+    annotation,
+    '::error file=src/app.ts,line=1,endLine=1,title=tests-missing::Source changed without any test change: src/app.ts.',
+  );
 });
 
 test('properties and messages are escaped for the workflow command syntax', () => {
