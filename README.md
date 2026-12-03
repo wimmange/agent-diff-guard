@@ -38,7 +38,7 @@ Given a branch that refactored `src/app.ts`, deleted a test and committed a `.en
 
 ```text
 $ guard check --base main --config guard.config.example.json
-agent-diff-guard v0.1.0
+agent-diff-guard v0.1.1
 base: main (merge-base 40c0ba10)
 scope: 3 changed files (+3 / -2)
   A .env +1 / -0
@@ -210,13 +210,13 @@ alert identity as the branch moves rather than looking new on every push.
 
 ## Status
 
-**Works today (v0.1.0)** — the `check` command with the six rules above, JSON output,
+**Works today (v0.1.1)** — the `check` command with the six rules above, JSON output,
 GitHub Actions job summaries (`--summary` / `--summary-file`), inline check annotations
 (`--annotations`), SARIF output (`--sarif`) for GitHub code scanning, untracked-file
 handling, `worktree add/list/remove`, and the CI self-check. Covered by tests that build
 real temporary Git repositories.
 
-**Not built yet** — deliberately left out of v0.1.0:
+**Not built yet** — deliberately left out of v0.1.1:
 
 - Per-worktree allowed-path manifests that reject stray writes at commit time
 - Baseline suppression so existing debt does not block adoption
